@@ -14,6 +14,7 @@ import {
   RefreshCw,
   Table2,
   Upload,
+  Users,
   X,
 } from 'lucide-react';
 import type {
@@ -27,7 +28,12 @@ import type {
   ExportFormat,
   FilterState,
 } from './types/attendance';
-import { googleSignIn, initAuth, logout } from './services/googleAuth';
+import {
+  formatAuthErrorMessage,
+  googleSignIn,
+  initAuth,
+  logout,
+} from './services/googleAuth';
 import {
   AuthExpiredError,
   downloadDriveFileBinary,
@@ -175,6 +181,20 @@ export default function App() {
     return () => clearTimeout(t);
   }, [toastMessage]);
 
+  const resetWorkspaceState = useCallback(() => {
+    setRecords([]);
+    setDirectoryEntries([]);
+    setDirectorySource(null);
+    setLocalWorkbookCache(null);
+    setSource(null);
+    setFilters(DEFAULT_FILTERS);
+    setInspectedEmployeeId(null);
+    setPendingUploadFormat(null);
+    setDataError(null);
+    setColumnWarning(null);
+    setExportHistory([]);
+  }, []);
+
   const handleLogin = async () => {
     setIsLoggingIn(true);
     setAuthNotice(null);
@@ -185,10 +205,31 @@ export default function App() {
         setUser(result.user);
         setNeedsAuth(false);
       }
-    } catch {
-      setAuthNotice(
-        'Proses masuk dibatalkan atau pop-up diblokir. Izinkan pop-up browser dan coba lagi.'
-      );
+    } catch (err) {
+      setAuthNotice(formatAuthErrorMessage(err));
+    } finally {
+      setIsLoggingIn(false);
+    }
+  };
+
+  const handleSwitchAccount = async () => {
+    setIsLoggingIn(true);
+    setAuthNotice(null);
+    const previousUid = user?.uid;
+    try {
+      const result = await googleSignIn();
+      if (result) {
+        if (result.user.uid !== previousUid) {
+          resetWorkspaceState();
+        }
+        setToken(result.accessToken);
+        setUser(result.user);
+        setNeedsAuth(false);
+        showToast(`Terhubung ke akun ${result.user.email || result.user.displayName || 'Google'}.`);
+      }
+    } catch (err) {
+      const msg = formatAuthErrorMessage(err);
+      showToast(msg);
     } finally {
       setIsLoggingIn(false);
     }
@@ -204,12 +245,8 @@ export default function App() {
 
   const handleSignOut = async () => {
     await logout();
-    setRecords([]);
-    setDirectoryEntries([]);
-    setDirectorySource(null);
-    setLocalWorkbookCache(null);
-    setSource(null);
-    setFilters(DEFAULT_FILTERS);
+    resetWorkspaceState();
+    setAuthNotice(null);
     setNeedsAuth(true);
   };
 
@@ -1151,9 +1188,9 @@ export default function App() {
         </div>
 
         {/* User Footer */}
-        <div className="p-4 border-t border-slate-200 space-y-3">
+        <div className="p-4 border-t border-slate-200 space-y-2">
           {!sidebarCollapsed && (
-            <div className="px-2">
+            <div className="px-2 pb-1">
               <div className="text-xs font-semibold text-slate-900 truncate">
                 {user?.displayName || 'Pengguna Google'}
               </div>
@@ -1162,6 +1199,18 @@ export default function App() {
               </div>
             </div>
           )}
+          <button
+            type="button"
+            disabled={isLoggingIn}
+            title={sidebarCollapsed ? 'Ganti Akun Google' : undefined}
+            onClick={handleSwitchAccount}
+            className={`w-full px-3 py-2 rounded-lg text-xs font-medium text-slate-600 hover:text-sky-700 hover:bg-sky-50 flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50 ${
+              sidebarCollapsed ? 'justify-center' : ''
+            }`}
+          >
+            <Users className="w-3.5 h-3.5 shrink-0" />
+            {!sidebarCollapsed && <span>Ganti Akun Google</span>}
+          </button>
           <button
             type="button"
             title={sidebarCollapsed ? 'Keluar Akun' : undefined}
@@ -1222,13 +1271,26 @@ export default function App() {
                 )}
               </nav>
             </div>
-            <button
-              type="button"
-              onClick={handleSignOut}
-              className="px-3 py-2 text-xs font-medium text-rose-700 bg-rose-50 rounded-lg text-left"
-            >
-              Keluar Akun
-            </button>
+            <div className="space-y-2">
+              <button
+                type="button"
+                disabled={isLoggingIn}
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  handleSwitchAccount();
+                }}
+                className="w-full px-3 py-2 text-xs font-medium text-sky-700 bg-sky-50 rounded-lg text-left disabled:opacity-50"
+              >
+                Ganti Akun Google
+              </button>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="w-full px-3 py-2 text-xs font-medium text-rose-700 bg-rose-50 rounded-lg text-left"
+              >
+                Keluar Akun
+              </button>
+            </div>
           </div>
           <div
             className="flex-1"

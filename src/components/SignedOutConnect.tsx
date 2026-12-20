@@ -135,9 +135,25 @@ export const SignedOutConnect: React.FC<SignedOutConnectProps> = ({
             {notice && (
               <div
                 role="alert"
-                className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 max-w-xl"
+                className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 max-w-xl space-y-2"
               >
-                {notice}
+                <p className="font-medium leading-relaxed">{notice}</p>
+                <ul className="text-xs text-rose-700 list-disc pl-4 space-y-1 leading-relaxed">
+                  <li>
+                    <strong>Menggunakan akun Google lain:</strong> jika muncul
+                    peringatan akses diblokir/pengujian di jendela Google, minta
+                    pemilik proyek menambahkan email tersebut ke daftar{' '}
+                    <span className="font-semibold">Test Users</span> pada
+                    Google Cloud Console (OAuth consent screen) atau mengubah
+                    status aplikasi ke{' '}
+                    <span className="font-semibold">In production</span>.
+                  </li>
+                  <li>
+                    <strong>Pop-up terblokir:</strong> izinkan pop-up pada ikon
+                    di bilah alamat browser, atau buka tautan aplikasi langsung
+                    di tab browser baru lalu coba masuk kembali.
+                  </li>
+                </ul>
               </div>
             )}
 
