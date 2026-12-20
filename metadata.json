@@ -1,0 +1,6 @@
+{
+  "name": "Presensi Analytics",
+  "description": "Dashboard presensi karyawan interaktif dengan infografis kehadiran, integrasi Google Drive & Google Sheets, serta ekspor data otomatis.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
